@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Cabin Escape 5</title>
+  <style>
+    :root{
+      --bg:#dff3ff; /* default light blue wall */
+      --ui:#16161a;
+      --accent:#ff5a5f;
+      --good:#27ae60;
+      --locked:#8e8e8e;
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color: transparent;}
+    html,body{margin:0;height:100%;background:#111;font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;color:#111;}
+    #game{height:100vh;width:100vw;display:flex;flex-direction:column;}
+
+    /* Header */
+    .bar{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#fff;border-bottom:2px solid #000;}
+    .title{font-weight:800;letter-spacing:0.5px;}
+    .room-name{font-weight:700;}
+
+    /* Scene area */
+    #scene{
+      flex:1;position:relative;overflow:hidden;background:var(--bg);
+      border-bottom:2px solid #000;
+    }
+
+    /* Simple cartoony floor */
+    .floor{position:absolute;left:0;right:0;bottom:0;height:28%;background:#f3e7c2;border-top:3px solid #000;}
+
+    /* Windows */
+    .window{position:absolute;width:120px;height:80px;background:#9cd3ff;border:3px solid #000;border-radius:6px;box-shadow: inset 0 -10px 0 rgba(255,255,255,0.3);}    
+
+    /* Shelves */
+    .shelf{position:absolute;width:120px;height:12px;background:#8d5a2b;border:3px solid #000;border-radius:6px;}
+
+    /* TV */
+    .tv{position:absolute;width:180px;height:110px;background:#111;border:4px solid #000;border-radius:10px;}
+    .tv::after{content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:-16px;width:60px;height:16px;background:#444;border:3px solid #000;border-bottom-left-radius:10px;border-bottom-right-radius:10px;}
+
+    /* Couch */
+    .couch{position:absolute;width:150px;height:70px;background:#ff4d5a;border:4px solid #000;border-radius:20px;}
+    .couch:before,.couch:after{content:"";position:absolute;bottom:0;width:45%;height:38px;background:#ff6b75;border-top:3px solid #000;border-left:3px solid #000;border-right:3px solid #000;border-bottom-left-radius:18px;border-bottom-right-radius:18px;}
+    .couch:before{left:5%;}
+    .couch:after{right:5%;}
+
+    /* Bed */
+    .bed{position:absolute;width:200px;height:90px;background:#2f80ed;border:4px solid #000;border-radius:16px;}
+    .pillow{position:absolute;width:60px;height:36px;background:#fff;border:3px solid #000;border-radius:10px;}
+
+    /* Desk & chair */
+    .desk{position:absolute;width:160px;height:70px;background:#222;border:4px solid #000;border-radius:10px;}
+    .chair{position:absolute;width:60px;height:60px;background:#8d5a2b;border:4px solid #000;border-radius:8px;}
+    .cushion{position:absolute;left:8px;right:8px;bottom:8px;height:20px;background:#2ecc71;border:3px solid #000;border-radius:6px;}
+
+    /* Bathroom fixtures */
+    .sink{position:absolute;width:120px;height:40px;background:#fff;border:4px solid #000;border-radius:14px;}
+    .toilet{position:absolute;width:70px;height:70px;background:#fff;border:4px solid #000;border-radius:14px;}
+
+    /* 6-drawer cabinet */
+    .cabinet{position:absolute;width:200px;height:140px;background:#d1c5b8;border:4px solid #000;border-radius:10px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr;gap:8px;padding:8px;}
+    .drawer{background:#f5efe6;border:3px solid #000;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;}
+    .locked{background:#ddd;}
+
+    /* Kitchen */
+    .oven{position:absolute;width:120px;height:100px;background:#eee;border:4px solid #000;border-radius:10px;}
+    .fridge{position:absolute;width:110px;height:150px;background:#d7eefc;border:4px solid #000;border-radius:14px;}
+
+    /* Bedroom2 muffins */
+    .desk2{position:absolute;width:170px;height:70px;background:#333;border:4px solid #000;border-radius:10px;}
+    .muffin-bag{position:absolute;width:70px;height:40px;background:#ff3b3b;border:4px solid #000;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;}
+
+    /* Mud room */
+    .door{position:absolute;width:120px;height:170px;background:#8d5a2b;border:5px solid #000;border-radius:12px;}
+    .doormat{position:absolute;width:120px;height:26px;background:#c49a6c;border:4px solid #000;border-radius:8px;}
+    .cat{position:absolute;font-size:44px;}
+    .basement{position:absolute;width:120px;height:170px;background:#555;border:5px solid #000;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;}
+
+    /* Basement */
+    .table{position:absolute;width:160px;height:80px;background:#8d5a2b;border:4px solid #000;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;}
+
+    /* Inventory */
+    #hud{display:flex;gap:8px;padding:8px;background:#fff;border-top:2px solid #000;align-items:center;}
+    .slot{flex:1;min-width:0;height:52px;border:2px solid #000;border-radius:12px;background:#f7f7f7;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;position:relative;}
+    .slot.selected{outline:3px solid var(--accent);}
+    .item{display:flex;align-items:center;gap:6px;}
+    .tag{font-size:11px;background:#000;color:#fff;padding:2px 6px;border-radius:999px;position:absolute;top:-10px;right:-10px;}
+
+    /* Nav arrows */
+    .nav{position:absolute;bottom:34%;left:0;right:0;display:flex;justify-content:space-between;padding:0 8px;pointer-events:none;}
+    .arrow{pointer-events:auto;background:#fff;border:3px solid #000;border-radius:999px;width:56px;height:56px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;box-shadow:0 3px 0 #000;}
+    .arrow:active{transform:translateY(2px);box-shadow:0 1px 0 #000;}
+    .arrow[disabled]{opacity:.4;filter:grayscale(1);}
+
+    /* Popup */
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;padding:16px;}
+    .panel{width:min(380px,92vw);background:#fff;border:4px solid #000;border-radius:16px;padding:16px;}
+    .keys{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px;}
+    .btn{background:#fff;border:3px solid #000;border-radius:12px;padding:12px 16px;font-weight:800;box-shadow:0 3px 0 #000;}
+    .btn:active{transform:translateY(2px);box-shadow:0 1px 0 #000;}
+
+    /* Toast */
+    #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:#000;color:#fff;padding:10px 14px;border-radius:999px;font-weight:800;display:none;}
+
+    /* Utility hit areas */
+    .hit{position:absolute;}
+
+    /* Responsive scaling for small phones */
+    @media (max-height: 640px){
+      .arrow{width:48px;height:48px;font-size:20px;}
+      .slot{height:46px;}
+    }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <div class="bar">
+      <div class="title">CABIN ESCAPE 5</div>
+      <div class="room-name" id="roomName">Living Room</div>
+    </div>
+    <div id="scene">
+      <div class="floor"></div>
+      <div class="nav">
+        <button id="leftBtn" class="arrow">◀</button>
+        <button id="rightBtn" class="arrow">▶</button>
+      </div>
+    </div>
+    <div id="hud"></div>
+  </div>
+
+  <!-- Box puzzle popup -->
+  <div class="overlay" id="boxOverlay">
+    <div class="panel">
+      <div style="font-weight:900">Arrow Box</div>
+      <div class="keys">
+        <button class="btn" data-dir="up">↑</button>
+        <button class="btn" data-dir="right">→</button>
+        <button class="btn" data-dir="left">←</button>
+        <button class="btn" data-dir="down">↓</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end;">
+        <button class="btn" id="boxClose">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    // --- Game State ---
+    const rooms = ["bedroom2","kitchen","bathroom","bedroom1","living","mudroom"]; // linear map
+    let current = "living";
+    const inventory = []; // strings: 'cabinetKey','scissors','rawFish','muffin','doorKey'
+    let selected = null;
+    let catFedFish = false, catFedMuffin = false, catGone = false;
+    let frontDoorUnlocked = false;
+
+    const scene = document.getElementById('scene');
+    const hud = document.getElementById('hud');
+    const roomName = document.getElementById('roomName');
+
+    function setWall(color){
+      document.documentElement.style.setProperty('--bg', color);
+    }
+
+    function toast(msg){
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(t._timer);
+      t._timer = setTimeout(()=> t.style.display='none', 1200);
+    }
+
+    function addItem(id, label){
+      if(inventory.includes(id)) return;
+      inventory.push(id);
+      const slot = document.createElement('div');
+      slot.className = 'slot';
+      slot.dataset.id = id;
+      slot.innerHTML = `<div class="item">${iconFor(id)} <span>${label}</span></div>`;
+      slot.addEventListener('click',()=>{
+        document.querySelectorAll('.slot').forEach(s=>s.classList.remove('selected'));
+        slot.classList.add('selected');
+        selected = id;
+      });
+      hud.appendChild(slot);
+      toast('Got: '+label);
+    }
+
+    function consumeItem(id){
+      const idx = inventory.indexOf(id);
+      if(idx>-1){
+        inventory.splice(idx,1);
+        const el = [...document.querySelectorAll('.slot')].find(s=>s.dataset.id===id);
+        if(el){
+          if(el.classList.contains('selected')) selected=null;
+          el.remove();
+        }
+      }
+    }
+
+    function iconFor(id){
+      switch(id){
+        case 'cabinetKey': return '🔑';
+        case 'scissors': return '✂️';
+        case 'rawFish': return '🐟';
+        case 'muffin': return '🧁';
+        case 'doorKey': return '🗝️';
+      }
+      return '🎒';
+    }
+
+    // --- Rendering Rooms ---
+    function clearScene(){
+      scene.querySelectorAll('.obj').forEach(n=>n.remove());
+      setWall('#dff3ff'); // default
+      document.getElementById('leftBtn').disabled = false;
+      document.getElementById('rightBtn').disabled = false;
+    }
+
+    function make(div){div.classList.add('obj');scene.appendChild(div);return div;}
+
+    function render(){
+      clearScene();
+      document.body.focus();
+      roomName.textContent = titleFor(current);
+      if(current==='living') renderLiving();
+      if(current==='bedroom1') renderBedroom1();
+      if(current==='bathroom') renderBathroom();
+      if(current==='kitchen') renderKitchen();
+      if(current==='bedroom2') renderBedroom2();
+      if(current==='mudroom') renderMudroom();
+      if(current==='basement') renderBasement();
+      updateNav();
+    }
+
+    function titleFor(id){
+      return {
+        living:'Living Room', bedroom1:'Bedroom 1', bathroom:'Bathroom', kitchen:'Kitchen', bedroom2:'Bedroom 2', mudroom:'Mud Room', basement:'Basement'
+      }[id] || id;
+    }
+
+    // Living Room
+    function renderLiving(){
+      setWall('#bfe8ff');
+      // window top middle
+      const win = make(el('div','window'));
+      win.style.left='50%';win.style.top='8%';win.style.transform='translateX(-50%)';
+      // shelf next to window with key on it (to the right)
+      const shelf = make(el('div','shelf'));
+      shelf.style.left='62%';shelf.style.top='28%';
+      // key on shelf
+      if(!inventory.includes('cabinetKey')){
+        const key = make(el('div','hit'));
+        key.style.left='66%';key.style.top='22%';key.style.width='40px';key.style.height='40px';
+        key.innerHTML = '🔑';
+        key.style.fontSize='28px';
+        key.addEventListener('click',()=> addItem('cabinetKey','Small Key'));
+      }
+      // TV center
+      const tv = make(el('div','tv'));
+      tv.style.left='50%';tv.style.top='46%';tv.style.transform='translateX(-50%)';
+      // red couches left/right
+      const c1 = make(el('div','couch'));
+      c1.style.left='6%';c1.style.top='60%';
+      const c2 = make(el('div','couch'));
+      c2.style.right='6%';c2.style.top='60%';
+    }
+
+    // Bedroom 1
+    function renderBedroom1(){
+      setWall('#e0e0e0');
+      const bed = make(el('div','bed'));
+      bed.style.left='6%';bed.style.top='58%';
+      const pillow = make(el('div','pillow'));
+      pillow.style.left='70px';pillow.style.top='-22px';
+      bed.appendChild(pillow);
+      // window middle
+      const win = make(el('div','window'));
+      win.style.left='50%';win.style.top='10%';win.style.transform='translateX(-50%)';
+      // desk right + chair
+      const desk = make(el('div','desk'));
+      desk.style.right='6%';desk.style.top='60%';
+      const chair = make(el('div','chair'));
+      chair.style.right='28%';chair.style.top='64%';
+      const cushion = make(el('div','cushion'));
+      chair.appendChild(cushion);
+      // box on desk
+      const box = make(el('div','hit'));
+      box.style.right='10%';box.style.top='56%';box.style.width='54px';box.style.height='34px';
+      box.style.border='3px solid #000';box.style.background='#ffde59';box.style.borderRadius='6px';
+      box.style.display='flex';box.style.alignItems='center';box.style.justifyContent='center';box.style.fontWeight='900';
+      box.textContent='BOX';
+      box.addEventListener('click',openBox);
+    }
+
+    // Bathroom
+    function renderBathroom(){
+      setWall('#e0e0e0');
+      const sink = make(el('div','sink'));
+      sink.style.left='10%';sink.style.top='62%';
+      const toilet = make(el('div','toilet'));
+      toilet.style.right='10%';toilet.style.top='60%';
+      // cabinet middle 3x2 drawers
+      const cab = make(el('div','cabinet'));
+      cab.style.left='50%';cab.style.top='52%';cab.style.transform='translateX(-50%)';
+      for(let r=0;r<3;r++){
+        for(let c=0;c<2;c++){
+          const d = document.createElement('div');
+          d.className = 'drawer';
+          d.dataset.pos = r+','+c;
+          if(r===2 && c===1){ // bottom right locked
+            d.classList.add('locked');
+            d.textContent='LOCKED';
+            d.addEventListener('click',()=>{
+              if(selected==='cabinetKey'){
+                d.classList.remove('locked');
+                d.textContent='✂️';
+                toast('Unlocked');
+                consumeItem('cabinetKey');
+              } else if(!d.classList.contains('locked')){
+                // once unlocked, tapping gives scissors
+                addItem('scissors','Scissors');
+                d.textContent='OPEN';
+              } else {
+                // do nothing (no hints)
+              }
+            });
+          } else {
+            d.textContent='';
+          }
+          cab.appendChild(d);
+        }
+      }
+    }
+
+    // Kitchen
+    function renderKitchen(){
+      setWall('#fff8e6');
+      const oven = make(el('div','oven'));
+      oven.style.left='8%';oven.style.top='58%';
+      const fridge = make(el('div','fridge'));
+      fridge.style.right='8%';fridge.style.top='46%';
+      const fHit = make(el('div','hit'));
+      fHit.style.right='8%';fHit.style.top='46%';fHit.style.width='110px';fHit.style.height='150px';
+      fHit.addEventListener('click',()=>{
+        if(!inventory.includes('rawFish')){
+          addItem('rawFish','Raw Fish');
+        }
+      });
+    }
+
+    // Bedroom 2
+    function renderBedroom2(){
+      setWall('#e0e0e0');
+      const bed = make(el('div','bed'));
+      bed.style.width='190px';bed.style.left='10%';bed.style.top='58%';bed.style.background='#9b59b6';
+      const pillow = make(el('div','pillow')); pillow.style.left='66px'; pillow.style.top='-22px'; bed.appendChild(pillow);
+      const desk = make(el('div','desk2'));
+      desk.style.left='54%';desk.style.top='62%';
+      const bag = make(el('div','muffin-bag'));
+      bag.style.left='66%';bag.style.top='56%';bag.textContent='MUFFINS';
+      bag.addEventListener('click',()=>{
+        if(selected==='scissors' && !inventory.includes('muffin')){
+          addItem('muffin','Muffin');
+          // scissors remain
+        }
+      });
+      make(bag);
+    }
+
+    // Mud room
+    function renderMudroom(){
+      setWall('#e6f2e8');
+      // front door center (locked)
+      const door = make(el('div','door'));
+      door.style.left='50%';door.style.top='38%';door.style.transform='translateX(-50%)';
+      const knob = make(el('div','hit'));
+      knob.style.left='calc(50% + 34px)';knob.style.top='50%';knob.style.width='24px';knob.style.height='24px';
+      knob.addEventListener('click',()=>{
+        if(!frontDoorUnlocked && selected==='doorKey'){
+          frontDoorUnlocked = true;
+          consumeItem('doorKey');
+          toast('Door unlocked');
+          win();
+        }
+      });
+      const mat = make(el('div','doormat'));
+      mat.style.left='50%';mat.style.transform='translateX(-50%)'; mat.style.bottom='28%';
+
+      // basement door on right, guarded by cat
+      if(!catGone){
+        const cat = make(el('div','cat'));
+        cat.style.right='24%';cat.style.top='54%';cat.textContent='🐱';
+        cat.title='Grrrr';
+        cat.addEventListener('click',()=>{
+          // feed logic
+          if(selected==='rawFish'){ catFedFish = true; consumeItem('rawFish'); toast('Fed fish'); }
+          if(selected==='muffin'){ catFedMuffin = true; consumeItem('muffin'); toast('Fed muffin'); }
+          if(catFedFish && catFedMuffin){ catGone=true; toast('The cat left'); render(); }
+        });
+        const bdoor = make(el('div','basement'));
+        bdoor.style.right='6%';bdoor.style.top='38%';bdoor.textContent='BASEMENT';
+      } else {
+        const bdoor = make(el('div','basement'));
+        bdoor.style.right='6%';bdoor.style.top='38%';bdoor.textContent='BASEMENT';
+        bdoor.addEventListener('click',()=>{ current='basement'; render(); });
+      }
+    }
+
+    // Basement
+    function renderBasement(){
+      setWall('#cdd6dc');
+      const table = make(el('div','table'));
+      table.style.left='50%';table.style.top='58%';table.style.transform='translateX(-50%)';
+      // show the code text
+      const code = make(el('div','hit'));
+      code.style.left='50%';code.style.top='50%';code.style.transform='translate(-50%,-50%)';
+      code.style.width='180px';code.style.height='40px';code.style.display='flex';code.style.alignItems='center';code.style.justifyContent='center';
+      code.style.fontWeight='900';code.style.fontSize='18px';
+      code.textContent='↓ → ← ↓';
+    }
+
+    // --- Navigation ---
+    function updateNav(){
+      const leftBtn = document.getElementById('leftBtn');
+      const rightBtn = document.getElementById('rightBtn');
+      let idx = rooms.indexOf(current);
+
+      if(current==='basement'){
+        // only right arrow to go back to mudroom
+        leftBtn.disabled = true;
+        rightBtn.disabled = false;
+        rightBtn.onclick = ()=>{ current='mudroom'; render(); };
+        leftBtn.onclick = null;
+        return;
+      }
+
+      leftBtn.disabled = (idx===0);
+      rightBtn.disabled = (idx===rooms.length-1);
+      leftBtn.onclick = ()=>{ if(idx>0){ current = rooms[idx-1]; render(); }};
+      rightBtn.onclick = ()=>{ if(idx<rooms.length-1){ current = rooms[idx+1]; render(); }};
+    }
+
+    // --- Box Puzzle Logic ---
+    const overlay = document.getElementById('boxOverlay');
+    const seqTarget = ['down','right','left','down'];
+    let seqInput = [];
+    function openBox(){ overlay.style.display='flex'; seqInput = []; }
+    document.querySelectorAll('#boxOverlay .btn[data-dir]').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        seqInput.push(btn.dataset.dir);
+        if(seqInput.length===seqTarget.length){
+          const ok = seqTarget.every((v,i)=> v===seqInput[i]);
+          if(ok){
+            if(!inventory.includes('doorKey')) addItem('doorKey','Front Door Key');
+            overlay.style.display='none';
+          } else {
+            // reset silently
+            seqInput = [];
+          }
+        }
+      });
+    });
+    document.getElementById('boxClose').addEventListener('click',()=> overlay.style.display='none');
+
+    // --- Win state ---
+    function win(){
+      // simple win overlay
+      const ov = document.createElement('div');
+      ov.className='overlay';
+      ov.style.display='flex';
+      const p = document.createElement('div');
+      p.className='panel';
+      p.innerHTML = `<div style="font-size:24px;font-weight:900;margin-bottom:8px;">You Escaped!</div>
+                     <div style="margin-bottom:12px;">Front door unlocked.</div>
+                     <button class='btn' id='again'>Play Again</button>`;
+      ov.appendChild(p);
+      document.body.appendChild(ov);
+      document.getElementById('again').addEventListener('click',()=>{ location.reload(); });
+    }
+
+    function el(tag,cls){const d=document.createElement(tag); if(cls) d.className=cls; return d;}
+
+    // Start
+    render();
+  </script>
+</body>
+</html>
